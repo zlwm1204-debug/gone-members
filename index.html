@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="G-ONE 회원">
+<meta name="theme-color" content="#0D0E12">
+<title>G-ONE 회원 관리</title>
+<style>
+  :root {
+    --bg: #0D0E12;
+    --bg-elev: #15171D;
+    --bg-card: #1A1C23;
+    --bg-input: #111318;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-gold: rgba(226, 194, 117, 0.28);
+    --gold: #E2C275;
+    --gold-dim: rgba(226, 194, 117, 0.14);
+    --gold-text: #121116;
+    --text: #F2F4F8;
+    --text-muted: #8E95A5;
+    --text-dim: #5F6675;
+    --danger: #F06A6A;
+    --danger-dim: rgba(240, 106, 106, 0.14);
+    --warn: #F2B05E;
+    --warn-dim: rgba(242, 176, 94, 0.14);
+    --ok: #5CC98D;
+    --ok-dim: rgba(92, 201, 141, 0.14);
+    --radius: 16px;
+    --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 16px 24px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .btn-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--gold);
+    color: var(--gold-text);
+    border: none;
+    border-radius: 12px;
+    padding: 10px 15px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+
+  .btn-add:active { transform: scale(0.96); opacity: 0.9; }
+
+  /* Summary Board */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 12px 11px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .stat-box.active {
+    border-color: var(--border-gold);
+    background: linear-gradient(180deg, rgba(226, 194, 117, 0.08), var(--bg-elev));
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .stat-box.warn .stat-val { color: var(--warn); }
+  .stat-box.gold .stat-val { color: var(--gold); }
+
+  /* Search & Branch Filter */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .search-wrap {
+    position: relative;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 14px 11px 38px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .search-input:focus { border-color: var(--border-gold); }
+  .search-input::placeholder { color: var(--text-dim); }
+
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .chip-row {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+
+  .chip {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .chip.active {
+    background: var(--gold-dim);
+    border-color: var(--border-gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* Member Cards Grid */
+  .member-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 680px) {
+    .member-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .member-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .member-card.urgent {
+    border-color: rgba(242, 176, 94, 0.35);
+  }
+
+  .member-card.expired {
+    opacity: 0.72;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .member-info { min-width: 0; }
+
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .member-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+  }
+
+  .badge.gold { background: var(--gold-dim); color: var(--gold); }
+  .badge.warn { background: var(--warn-dim); color: var(--warn); }
+  .badge.danger { background: var(--danger-dim); color: var(--danger); }
+  .badge.ok { background: var(--ok-dim); color: var(--ok); }
+
+  .meta-line {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mono { font-family: var(--font-mono); }
+
+  .btn-edit {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Sessions Bar + Action */
+  .session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .session-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .session-nums {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .session-rem {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .session-tot {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .progress-track {
+    height: 5px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .session-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-step {
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    border-radius: 10px;
+    height: 36px;
+    padding: 0 11px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-step.deduct {
+    background: var(--gold);
+    color: var(--gold-text);
+    border-color: var(--gold);
+    padding: 0 13px;
+  }
+
+  .btn-step:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .btn-step:active:not(:disabled) { transform: scale(0.95); }
+
+  /* Memo box */
+  .memo-box {
+    font-size: 13px;
+    line-height: 1.48;
+    color: #CBD1DC;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 2px solid var(--border-gold);
+    padding: 8px 10px;
+    border-radius: 0 8px 8px 0;
+    word-break: break-word;
+  }
+
+  .memo-empty {
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .last-log {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Empty State */
+  .empty-state {
+    background: var(--bg-elev);
+    border: 1px dashed var(--border-gold);
+    border-radius: var(--radius);
+    padding: 36px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .empty-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+
+  .empty-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin: 0;
+    max-width: 300px;
+  }
+
+  .empty-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Modal / Sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  @media (min-width: 680px) {
+    .modal-backdrop { align-items: center; padding: 20px; }
+  }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-gold);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 680px) {
+    .modal-sheet {
+      border-radius: 20px;
+      padding: 22px;
+    }
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .btn-close {
+    background: rgba(255,255,255,0.06);
+    border: none;
+    color: var(--text-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--border-gold);
+  }
+
+  .field textarea {
+    resize: vertical;
+    min-height: 76px;
+    line-height: 1.45;
+  }
+
+  .pkg-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pkg-pill {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pkg-pill.active {
+    background: var(--gold-dim);
+    border-color: var(--border-gold);
+    color: var(--gold);
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .btn-save {
+    flex: 1;
+    background: var(--gold);
+    color: var(--gold-text);
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-del {
+    background: var(--danger-dim);
+    color: var(--danger);
+    border: 1px solid rgba(240, 106, 106, 0.3);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #232630;
+    border: 1px solid var(--border-gold);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 60;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+
+  .toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast-undo {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .footer-hint {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .footer-hint a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-kicker">G-ONE GOLF STUDIO</span>
+      <h1 class="brand-title">회원 관리</h1>
+    </div>
+    <button class="btn-add" id="btnOpenAdd" type="button">+ 회원 등록</button>
+  </header>
+
+  <section class="summary-grid" aria-label="회원 현황">
+    <div class="stat-box active" data-status="all">
+      <div class="stat-label">활성 회원</div>
+      <div class="stat-val" id="statActive">0</div>
+    </div>
+    <div class="stat-box warn" data-status="urgent">
+      <div class="stat-label">만료·잔여 임박</div>
+      <div class="stat-val" id="statUrgent">0</div>
+    </div>
+    <div class="stat-box gold" data-status="done">
+      <div class="stat-label">만료·종료</div>
+      <div class="stat-val" id="statDone">0</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input class="search-input" id="searchInput" type="search" placeholder="이름 또는 교정 포인트 검색">
+    </div>
+    <div class="chip-row" id="branchChips">
+      <button class="chip active" data-branch="전체" type="button">전체 지점</button>
+      <button class="chip" data-branch="목동" type="button">목동</button>
+      <button class="chip" data-branch="김포고촌" type="button">김포고촌</button>
+      <button class="chip" data-branch="서초" type="button">서초</button>
+      <button class="chip" data-branch="필드·클럽72" type="button">필드·클럽72</button>
+    </div>
+  </section>
+
+  <main id="memberList" class="member-list"></main>
+
+  <div class="footer-hint">G-ONE GOLF STUDIO · Standalone</div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 class="modal-title" id="modalTitle">새 회원 등록</h2>
+      <button class="btn-close" id="btnCloseModal" type="button" aria-label="닫기">✕</button>
+    </div>
+    <form class="form-grid" id="memberForm">
+      <input type="hidden" id="fId">
+      <div class="field-row">
+        <div class="field">
+          <label for="fName">회원 이름 *</label>
+          <input id="fName" type="text" required placeholder="예: 김민수">
+        </div>
+        <div class="field">
+          <label for="fBranch">지점</label>
+          <select id="fBranch">
+            <option value="목동">목동</option>
+            <option value="김포고촌">김포고촌</option>
+            <option value="서초">서초</option>
+            <option value="필드·클럽72">필드·클럽72</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>권종 빠른 선택</label>
+        <div class="pkg-pills" id="pkgPills">
+          <button type="button" class="pkg-pill" data-pkg="5회권" data-total="5" data-days="30">5회권 (30일)</button>
+          <button type="button" class="pkg-pill active" data-pkg="10회권" data-total="10" data-days="60">10회권 (60일)</button>
+          <button type="button" class="pkg-pill" data-pkg="15회권" data-total="15" data-days="100">15회권 (100일)</button>
+          <button type="button" class="pkg-pill" data-pkg="원포인트" data-total="1" data-days="30">원포인트</button>
+          <button type="button" class="pkg-pill" data-pkg="필드레슨" data-total="1" data-days="30">필드레슨</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fRem">남은 횟수</label>
+          <input id="fRem" type="number" min="0" max="99" value="10" required>
+        </div>
+        <div class="field">
+          <label for="fTot">총 횟수</label>
+          <input id="fTot" type="number" min="1" max="99" value="10" required>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fStart">등록일</label>
+          <input id="fStart" type="date" required>
+        </div>
+        <div class="field">
+          <label for="fEnd">만료일</label>
+          <input id="fEnd" type="date" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fPhone">연락처 (선택)</label>
+        <input id="fPhone" type="tel" placeholder="010-0000-0000">
+      </div>
+
+      <div class="field">
+        <label for="fMemo">최근 교정 포인트 · 메모</label>
+        <textarea id="fMemo" placeholder="예: 백스윙 탑에서 오른 팔꿈치 들림 주의, 7번 아이언 탄도 안정화 중"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-del" id="btnDelete" style="display:none;">삭제</button>
+        <button type="submit" class="btn-save">저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toastText"></span>
+  <button class="toast-undo" id="toastUndo" type="button" style="display:none;">되돌리기</button>
+</div>
+
+<script>
+(function() {
+  const PREFIX = 'member:';
+  let statusFilter = 'all';
+  let branchFilter = '전체';
+  let searchQuery = '';
+  let selectedPkg = '10회권';
+  let deleteConfirmId = null;
+  let undoAction = null;
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDays(dateStr, days) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function daysLeft(endStr) {
+    const t = new Date(todayStr() + 'T00:00:00');
+    const e = new Date(endStr + 'T00:00:00');
+    return Math.round((e - t) / 86400000);
+  }
+
+  function loadMembers() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) {
+        try {
+          const item = JSON.parse(localStorage.getItem(k));
+          if (item && item.id) list.push(item);
+        } catch (_) {}
+      }
+    }
+    list.sort((a, b) => {
+      const aDone = isDone(a) ? 1 : 0;
+      const bDone = isDone(b) ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      const aUrg = isUrgent(a) ? 0 : 1;
+      const bUrg = isUrgent(b) ? 0 : 1;
+      if (aUrg !== bUrg) return aUrg - bUrg;
+      return (a.endDate || '').localeCompare(b.endDate || '');
+    });
+    return list;
+  }
+
+  function saveMember(m) {
+    localStorage.setItem(PREFIX + m.id, JSON.stringify(m));
+  }
+
+  function removeMember(id) {
+    localStorage.removeItem(PREFIX + id);
+  }
+
+  function isDone(m) {
+    return Number(m.remaining) <= 0 || daysLeft(m.endDate) < 0;
+  }
+
+  function isUrgent(m) {
+    if (isDone(m)) return false;
+    return Number(m.remaining) <= 2 || daysLeft(m.endDate) <= 7;
+  }
+
+  function showToast(msg, onUndo) {
+    $('toastText').textContent = msg;
+    const undoBtn = $('toastUndo');
+    if (onUndo) {
+      undoAction = onUndo;
+      undoBtn.style.display = 'inline';
+    } else {
+      undoAction = null;
+      undoBtn.style.display = 'none';
+    }
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      $('toast').classList.remove('show');
+    }, 3600);
+  }
+
+  $('toastUndo').addEventListener('click', () => {
+    if (undoAction) {
+      undoAction();
+      undoAction = null;
+      $('toast').classList.remove('show');
+    }
+  });
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function render() {
+    const all = loadMembers();
+    const activeCount = all.filter(m => !isDone(m)).length;
+    const urgentCount = all.filter(m => isUrgent(m)).length;
+    const doneCount = all.filter(m => isDone(m)).length;
+
+    $('statActive').textContent = activeCount;
+    $('statUrgent').textContent = urgentCount;
+    $('statDone').textContent = doneCount;
+
+    const filtered = all.filter(m => {
+      if (statusFilter === 'all' && isDone(m)) return false;
+      if (statusFilter === 'urgent' && !isUrgent(m)) return false;
+      if (statusFilter === 'done' && !isDone(m)) return false;
+      if (branchFilter !== '전체' && m.branch !== branchFilter) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${m.name} ${m.memo || ''} ${m.branch || ''} ${m.pkg || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const container = $('memberList');
+    if (all.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <p class="empty-title">아직 등록된 회원이 없어</p>
+          <p class="empty-desc">오른쪽 위 <strong>+ 회원 등록</strong>을 눌러 첫 회원을 추가하거나, 예시 데이터로 화면 느낌부터 볼 수 있어.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-add" id="btnEmptyAdd">+ 첫 회원 등록</button>
+            <button type="button" class="btn-ghost" id="btnLoadSample">예시 3명 넣어보기</button>
+          </div>
+        </div>
+      `;
+      $('btnEmptyAdd').addEventListener('click', () => openModal(null));
+      $('btnLoadSample').addEventListener('click', loadSamples);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <p class="empty-title">해당하는 회원이 없어</p>
+          <p class="empty-desc">필터나 검색어를 바꾸거나 새 회원을 등록해 봐.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(m => {
+      const dLeft = daysLeft(m.endDate);
+      const done = isDone(m);
+      const urgent = isUrgent(m);
+      const pct = Math.max(0, Math.min(100, Math.round((m.remaining / Math.max(1, m.total)) * 100)));
+
+      let dBadge = '';
+      if (dLeft < 0) dBadge = `<span class="badge danger">기간만료</span>`;
+      else if (dLeft === 0) dBadge = `<span class="badge danger">오늘 만료</span>`;
+      else if (dLeft <= 7) dBadge = `<span class="badge warn">D-${dLeft}</span>`;
+      else dBadge = `<span class="badge">D-${dLeft}</span>`;
+
+      const remBadge = Number(m.remaining) === 0
+        ? `<span class="badge danger">소진</span>`
+        : (Number(m.remaining) <= 2 ? `<span class="badge warn">잔여 ${m.remaining}회</span>` : '');
+
+      return `
+        <article class="member-card ${urgent ? 'urgent' : ''} ${done ? 'expired' : ''}">
+          <div class="card-top">
+            <div class="member-info">
+              <div class="name-row">
+                <span class="member-name">${esc(m.name)}</span>
+                <span class="badge gold">${esc(m.branch)}</span>
+                ${dBadge}
+                ${remBadge}
+              </div>
+              <div class="meta-line">
+                <span>${esc(m.pkg || '패키지')}</span>
+                <span>·</span>
+                <span class="mono">${esc(m.startDate)} ~ ${esc(m.endDate)}</span>
+              </div>
+            </div>
+            <button type="button" class="btn-edit" data-edit="${esc(m.id)}">수정</button>
+          </div>
+
+          <div class="session-row">
+            <div class="session-left">
+              <div class="session-nums">
+                <span class="session-rem">${m.remaining}</span>
+                <span class="session-tot">/ ${m.total}회 남음</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="session-btns">
+              <button type="button" class="btn-step" data-plus="${esc(m.id)}" ${m.remaining >= m.total ? 'disabled' : ''}>+1</button>
+              <button type="button" class="btn-step deduct" data-minus="${esc(m.id)}" ${m.remaining <= 0 ? 'disabled' : ''}>-1회 차감</button>
+            </div>
+          </div>
+
+          <div class="memo-box ${m.memo ? '' : 'memo-empty'}">
+            ${m.memo ? esc(m.memo) : '교정 포인트 메모 없음 (수정에서 입력)'}
+          </div>
+
+          <div class="last-log">
+            <span>${m.lastLesson ? '최근 레슨: ' + esc(m.lastLesson) : '최근 레슨 기록 없음'}</span>
+            ${m.phone ? `<a href="tel:${esc(m.phone)}" style="color:var(--gold);text-decoration:none;">📞 통화</a>` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    container.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = loadMembers().find(x => x.id === btn.dataset.edit);
+        if (m) openModal(m);
+      });
+    });
+
+    container.querySelectorAll('[data-minus]').forEach(btn => {
+      btn.addEventListener('click', () => stepSession(btn.dataset.minus, -1));
+    });
+
+    container.querySelectorAll('[data-plus]').forEach(btn => {
+      btn.addEventListener('click', () => stepSession(btn.dataset.plus, +1));
+    });
+  }
+
+  function stepSession(id, delta) {
+    const raw = localStorage.getItem(PREFIX + id);
+    if (!raw) return;
+    const m = JSON.parse(raw);
+    const prevRem = Number(m.remaining);
+    const prevLast = m.lastLesson || '';
+    const nextRem = Math.max(0, Math.min(Number(m.total), prevRem + delta));
+    if (nextRem === prevRem) return;
+    m.remaining = nextRem;
+    if (delta < 0) m.lastLesson = todayStr();
+    saveMember(m);
+    render();
+    showToast(`${m.name} 님 ${delta < 0 ? '1회 차감' : '1회 복구'} (${nextRem}/${m.total}회)`, () => {
+      m.remaining = prevRem;
+      m.lastLesson = prevLast;
+      saveMember(m);
+      render();
+    });
+  }
+
+  function loadSamples() {
+    const t = todayStr();
+    const samples = [
+      {
+        id: 'sample_1',
+        name: '김민수 (예시)',
+        branch: '목동',
+        pkg: '10회권',
+        remaining: 2,
+        total: 10,
+        startDate: addDays(t, -45),
+        endDate: addDays(t, 15),
+        phone: '',
+        memo: '백스윙 탑 오버스윙 줄이기 · 원플레인 턴 연결 중',
+        lastLesson: addDays(t, -3)
+      },
+      {
+        id: 'sample_2',
+        name: '박서연 (예시)',
+        branch: '김포고촌',
+        pkg: '5회권',
+        remaining: 4,
+        total: 5,
+        startDate: addDays(t, -25),
+        endDate: addDays(t, 5),
+        phone: '',
+        memo: '어프로치 30m 거리감 감 잡는 중 · 다음 주 필드 실전 예정',
+        lastLesson: addDays(t, -5)
+      },
+      {
+        id: 'sample_3',
+        name: '이정훈 (예시)',
+        branch: '서초',
+        pkg: '15회권',
+        remaining: 11,
+        total: 15,
+        startDate: addDays(t, -18),
+        endDate: addDays(t, 82),
+        phone: '',
+        memo: '드라이버 슬라이스 교정 · 임팩트 릴리즈 타이밍 개선',
+        lastLesson: addDays(t, -1)
+      }
+    ];
+    samples.forEach(saveMember);
+    render();
+    showToast('예시 회원 3명 넣었어 (수정에서 삭제 가능)');
+  }
+
+  function openModal(m) {
+    deleteConfirmId = null;
+    $('btnDelete').textContent = '삭제';
+    if (m) {
+      $('modalTitle').textContent = '회원 정보 수정';
+      $('fId').value = m.id;
+      $('fName').value = m.name;
+      $('fBranch').value = m.branch || '목동';
+      $('fRem').value = m.remaining;
+      $('fTot').value = m.total;
+      $('fStart').value = m.startDate;
+      $('fEnd').value = m.endDate;
+      $('fPhone').value = m.phone || '';
+      $('fMemo').value = m.memo || '';
+      selectedPkg = m.pkg || '10회권';
+      $('btnDelete').style.display = 'inline-block';
+    } else {
+      $('modalTitle').textContent = '새 회원 등록';
+      $('fId').value = '';
+      $('fName').value = '';
+      $('fBranch').value = '목동';
+      $('fRem').value = 10;
+      $('fTot').value = 10;
+      const t = todayStr();
+      $('fStart').value = t;
+      $('fEnd').value = addDays(t, 60);
+      $('fPhone').value = '';
+      $('fMemo').value = '';
+      selectedPkg = '10회권';
+      $('btnDelete').style.display = 'none';
+    }
+    document.querySelectorAll('.pkg-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.pkg === selectedPkg);
+    });
+    $('modalBackdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    $('modalBackdrop').classList.remove('open');
+  }
+
+  $('btnOpenAdd').addEventListener('click', () => openModal(null));
+  $('btnCloseModal').addEventListener('click', closeModal);
+  $('modalBackdrop').addEventListener('click', (e) => {
+    if (e.target === $('modalBackdrop')) closeModal();
+  });
+
+  document.querySelectorAll('.pkg-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pkg-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      selectedPkg = pill.dataset.pkg;
+      const tot = Number(pill.dataset.total);
+      const days = Number(pill.dataset.days);
+      $('fTot').value = tot;
+      if (!$('fId').value) $('fRem').value = tot;
+      if ($('fStart').value) $('fEnd').value = addDays($('fStart').value, days);
+    });
+  });
+
+  $('fStart').addEventListener('change', () => {
+    const activePill = document.querySelector('.pkg-pill.active');
+    if (activePill && !$('fId').value && $('fStart').value) {
+      $('fEnd').value = addDays($('fStart').value, Number(activePill.dataset.days));
+    }
+  });
+
+  $('memberForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = $('fId').value || ('m_' + Date.now().toString(36));
+    const existingRaw = localStorage.getItem(PREFIX + id);
+    const existing = existingRaw ? JSON.parse(existingRaw) : {};
+    const m = {
+      id,
+      name: $('fName').value.trim(),
+      branch: $('fBranch').value,
+      pkg: selectedPkg,
+      remaining: Number($('fRem').value),
+      total: Number($('fTot').value),
+      startDate: $('fStart').value,
+      endDate: $('fEnd').value,
+      phone: $('fPhone').value.trim(),
+      memo: $('fMemo').value.trim(),
+      lastLesson: existing.lastLesson || ''
+    };
+    saveMember(m);
+    closeModal();
+    render();
+    showToast(`${m.name} 님 저장 완료`);
+  });
+
+  $('btnDelete').addEventListener('click', () => {
+    const id = $('fId').value;
+    if (!id) return;
+    if (deleteConfirmId !== id) {
+      deleteConfirmId = id;
+      $('btnDelete').textContent = '정말 삭제?';
+      return;
+    }
+    removeMember(id);
+    closeModal();
+    render();
+    showToast('회원 삭제 완료');
+  });
+
+  document.querySelectorAll('.stat-box').forEach(box => {
+    box.addEventListener('click', () => {
+      document.querySelectorAll('.stat-box').forEach(b => b.classList.remove('active'));
+      box.classList.add('active');
+      statusFilter = box.dataset.status;
+      render();
+    });
+  });
+
+  document.querySelectorAll('#branchChips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#branchChips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      branchFilter = chip.dataset.branch;
+      render();
+    });
+  });
+
+  $('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
